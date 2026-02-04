@@ -8,7 +8,7 @@ use wordlist::WORDS;
 
 // Blocked words: sensitive/offensive terms inappropriate for workplace passwords
 const BLOCKED_WORDS: &[&str] = &[
-    "autism", "rape", "nazi", "fuck", "shit", "damn", "hell", "ass", "dick",
+    "analog", "adi", "analogdevices", "devices", "autism", "rape", "nazi", "fuck", "shit", "damn", "hell", "ass", "dick",
     "cock", "pussy", "tit", "bitch", "bastard", "retard", "cunt", "fag",
     "suicide", "kill", "death", "murder", "slave", "nigger", "spic", "chink"
 ];
