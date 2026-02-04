@@ -1,0 +1,215 @@
+﻿Diagnose log at 2026-02-04T14:02:59Z
+
+AppPath: C:\Program Files\Git\mingw64\bin\git-credential-manager.exe
+InstallDir: C:\Program Files\Git\mingw64\bin\
+Version: 2.6.1+786ab03440ddc82e807a97c0e540f5247e44cec6
+
+------------
+Diagnostic: Environment
+Skipped: False
+Success: True
+Exception: None
+Log:
+OSType: Windows
+OSVersion: 10.0 (build 20348)
+Reading environment variables... OK
+ Variables:
+HOMEPATH=\Users\mcoelho
+DriverData=C:\Windows\System32\Drivers\DriverData
+COMPUTERNAME=ASHBIAMWEB1
+UATDATA=C:\Windows\CCM\UATData\D9F8C395-CAB8-491d-B8AC-179A1FE1BE77
+MSYSTEM=MINGW64
+CommonProgramFiles(x86)=C:\Program Files (x86)\Common Files
+PROCESSOR_LEVEL=6
+ProgramData=C:\ProgramData
+WT_PROFILE_ID={574e775e-4f2a-5b96-ac1e-a2962a402336}
+ProgramFiles(x86)=C:\Program Files (x86)
+CLAUDECODE=1
+CONFIG_SITE=C:/Program Files/Git/etc/config.site
+PROCESSOR_REVISION=8f08
+USERDOMAIN=ANALOG
+PATHEXT=.COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC;.CPL
+ANTHROPIC_AUTH_TOKEN=portkey
+MSYSTEM_PREFIX=C:/Program Files/Git/mingw64
+USERNAME=mcoelho
+MINGW_PREFIX=C:/Program Files/Git/mingw64
+GIT_EXEC_PATH=C:/Program Files/Git/mingw64/libexec/git-core
+ACLOCAL_PATH=C:\Program Files\Git\mingw64\share\aclocal;C:\Program Files\Git\usr\share\aclocal
+TEMP=C:\Users\mcoelho\AppData\Local\Temp\4
+LOCALAPPDATA=C:\Users\mcoelho\AppData\Local
+MANPATH=C:\Program Files\Git\mingw64\local\man;C:\Program Files\Git\mingw64\share\man;C:\Program Files\Git\usr\local\man;C:\Program Files\Git\usr\share\man;C:\Program Files\Git\usr\man;C:\Program Files\Git\share\man
+SHLVL=1
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 143 Stepping 8, GenuineIntel
+MSYSTEM_CARCH=x86_64
+PROGRAMFILES=C:\Program Files (x86)
+WSLENV=WT_SESSION:WT_PROFILE_ID:
+CLIENTNAME=HYB-C7RAZJGFSDE
+USERDNSDOMAIN=AD.ANALOG.COM
+CLAUDE_CODE_ENTRYPOINT=cli
+ORIGINAL_TMP=C:/Users/mcoelho/AppData/Local/Temp/4
+SYSTEMROOT=C:\Windows
+POWERSHELL_DISTRIBUTION_CHANNEL=MSI:Windows Server 2022 Standard
+GIT_EDITOR=true
+NUMBER_OF_PROCESSORS=8
+SSH_ASKPASS=C:/Program Files/Git/mingw64/bin/git-askpass.exe
+COREPACK_ENABLE_AUTO_PIN=0
+NoDefaultCurrentDirectoryInExePath=1
+SYSTEMDRIVE=C:
+ANTHROPIC_MODEL=@bedrock-global/us.anthropic.claude-sonnet-4-5-20250929-v1:0
+PSModulePath=C:\Users\mcoelho\Documents\PowerShell\Modules;C:\Program Files\PowerShell\Modules;c:\program files\powershell\7\Modules;C:\Program Files\WindowsPowerShell\Modules;C:\Windows\system32\WindowsPowerShell\v1.0\Modules
+PUBLIC=C:\Users\Public
+ANTHROPIC_BASE_URL=https://api.portkey.ai
+HOSTNAME=ASHBIAMWEB1
+PKG_CONFIG_PATH=C:\Program Files\Git\mingw64\lib\pkgconfig;C:\Program Files\Git\mingw64\share\pkgconfig
+ANTHROPIC_CUSTOM_HEADERS=x-portkey-api-key:5n+fIrJHJSQ4mXwMrwaYRkzRKO+G
+WT_SESSION=e046899f-467c-4f6a-bc47-9c64bcd44f13
+MSYSTEM_CHOST=x86_64-w64-mingw32
+ORIGINAL_TEMP=C:/Users/mcoelho/AppData/Local/Temp/4
+TERM=xterm-256color
+PLINK_PROTOCOL=ssh
+INFOPATH=C:\Program Files\Git\mingw64\local\info;C:\Program Files\Git\mingw64\share\info;C:\Program Files\Git\usr\local\info;C:\Program Files\Git\usr\share\info;C:\Program Files\Git\usr\info;C:\Program Files\Git\share\info
+ProgramW6432=C:\Program Files
+PATH=C:/Program Files/Git/mingw64/libexec/git-core;C:\Users\mcoelho\bin;C:\Program Files\Git\mingw64\bin;C:\Program Files\Git\usr\local\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\usr\bin;C:\Program Files\Git\mingw64\bin;C:\Program Files\Git\usr\bin;C:\Users\mcoelho\bin;C:\Program Files\PowerShell\7;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Windows\System32\OpenSSH;C:\Program Files\dotnet;C:\Program Files\PowerShell\7;C:\Program Files\Git\cmd;C:\Program Files\nodejs;C:\Users\mcoelho\.local\bin;C:\Users\mcoelho\.cargo\bin;C:\Users\mcoelho\AppData\Local\Programs\Python\Launcher;C:\Users\mcoelho\AppData\Local\Microsoft\WindowsApps;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbw;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Links;C:\Users\mcoelho\AppData\Local\Programs\Ollama;C:\Users\mcoelho\AppData\Local\Python\bin;C:\Users\mcoelho\.dotnet\tools;C:\Users\mcoelho\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\mcoelho\AppData\Roaming\npmC;C:\Program Files\Git\Users\mcoelho\AppData\Local\Programs\Python\Python313\Scripts;C:\Users\mcoelho\AppData\Local\Programs\Python\Python313;C:\Users\mcoelho\AppData\Local\Programs\Python\Launcher;C:\Users\mcoelho\AppData\Local\Microsoft\WindowsApps;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Links;C:\Users\mcoelho\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\Microsoft.VisualStudioCode.CLI_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\.dotnet\tools;C:\Users\mcoelho\AppData\Local\Programs\Ollama;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\topgrade-rs.topgrade_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\AppData\Roaming\npm;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\AppData\Local\Programs\Python\Python313\Scripts;C:\Users\mcoelho\AppData\Local\Programs\Python\Python313;C:\Users\mcoelho\AppData\Local\Programs\Python\Launcher;C:\Users\mcoelho\AppData\Local\Microsoft\WindowsApps;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Links;C:\Users\mcoelho\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\Microsoft.VisualStudioCode.CLI_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\.dotnet\tools;C:\Users\mcoelho\AppData\Local\Programs\Ollama;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\topgrade-rs.topgrade_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\AppData\Roaming\npm;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Program Files\Git\usr\bin\vendor_perl;C:\Program Files\Git\usr\bin\core_perl
+MINGW_CHOST=x86_64-w64-mingw32
+GIT_TRACE2_PARENT_SID=5cf97f73-ce39-408d-8cc9-b3921d763e1c
+APPDATA=C:\Users\mcoelho\AppData\Roaming
+PKG_CONFIG_SYSTEM_LIBRARY_PATH=C:/Program Files/Git/mingw64/lib
+TMPDIR=C:\Users\mcoelho\AppData\Local\Temp\4
+TMP=C:\Users\mcoelho\AppData\Local\Temp\4
+SHELL=C:\Program Files\Git\usr\bin\bash.exe
+HOME=C:\Users\mcoelho
+OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta
+COMSPEC=C:\Windows\system32\cmd.exe
+LOGONSERVER=\\ASHBDC2
+USERPROFILE=C:\Users\mcoelho
+DISPLAY=needs-to-be-defined
+COMMONPROGRAMFILES=C:\Program Files (x86)\Common Files
+WINDIR=C:\Windows
+USERDOMAIN_ROAMINGPROFILE=ANALOG
+CommonProgramW6432=C:\Program Files\Common Files
+HOMEDRIVE=C:
+MINGW_PACKAGE_PREFIX=mingw-w64-x86_64
+SESSIONNAME=RDP-Tcp#0
+PWD=D:/source/pwgen
+EXEPATH=C:\Program Files\Git\bin
+LANG=en_US.UTF-8
+PROCESSOR_ARCHITEW6432=AMD64
+ORIGINAL_PATH=C:\Program Files\Git\mingw64\bin;C:\Program Files\Git\usr\bin;C:\Users\mcoelho\bin;C:\Program Files\PowerShell\7;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Windows\System32\OpenSSH;C:\Program Files\dotnet;C:\Program Files\PowerShell\7;C:\Program Files\Git\cmd;C:\Program Files\nodejs;C:\Users\mcoelho\.local\bin;C:\Users\mcoelho\.cargo\bin;C:\Users\mcoelho\AppData\Local\Programs\Python\Launcher;C:\Users\mcoelho\AppData\Local\Microsoft\WindowsApps;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbw;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Links;C:\Users\mcoelho\AppData\Local\Programs\Ollama;C:\Users\mcoelho\AppData\Local\Python\bin;C:\Users\mcoelho\.dotnet\tools;C:\Users\mcoelho\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\mcoelho\AppData\Roaming\npmC;C:\Program Files\Git\Users\mcoelho\AppData\Local\Programs\Python\Python313\Scripts;C:\Users\mcoelho\AppData\Local\Programs\Python\Python313;C:\Users\mcoelho\AppData\Local\Programs\Python\Launcher;C:\Users\mcoelho\AppData\Local\Microsoft\WindowsApps;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Links;C:\Users\mcoelho\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\Microsoft.VisualStudioCode.CLI_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\.dotnet\tools;C:\Users\mcoelho\AppData\Local\Programs\Ollama;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\topgrade-rs.topgrade_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\AppData\Roaming\npm;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\AppData\Local\Programs\Python\Python313\Scripts;C:\Users\mcoelho\AppData\Local\Programs\Python\Python313;C:\Users\mcoelho\AppData\Local\Programs\Python\Launcher;C:\Users\mcoelho\AppData\Local\Microsoft\WindowsApps;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Links;C:\Users\mcoelho\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\Microsoft.VisualStudioCode.CLI_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\.dotnet\tools;C:\Users\mcoelho\AppData\Local\Programs\Ollama;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\topgrade-rs.topgrade_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\mcoelho\AppData\Roaming\npm;C:\Users\mcoelho\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe
+PROCESSOR_ARCHITECTURE=x86
+PS1=\[\033]0;$TITLEPREFIX:$PWD\007\]\n\[\033[32m\]\u@\h \[\033[35m\]$MSYSTEM \[\033[33m\]\w\[\033[36m\]`__git_ps1`\[\033[0m\]\n$ 
+OS=Windows_NT
+PKG_CONFIG_SYSTEM_INCLUDE_PATH=C:/Program Files/Git/mingw64/include
+_=C:/Program Files/Git/mingw64/bin/git
+ALLUSERSPROFILE=C:\ProgramData
+
+
+------------
+Diagnostic: File system
+Skipped: False
+Success: True
+Exception: None
+Log:
+Temporary directory is 'C:\Users\mcoelho\AppData\Local\Temp\4\'...
+Checking basic file I/O...
+Writing to temporary file 'C:\Users\mcoelho\AppData\Local\Temp\4\ea814d66bd2296b09678a25e'... OK
+Reading from temporary file 'C:\Users\mcoelho\AppData\Local\Temp\4\ea814d66bd2296b09678a25e'... OK
+Deleting temporary file 'C:\Users\mcoelho\AppData\Local\Temp\4\ea814d66bd2296b09678a25e'... OK
+Testing IFileSystem instance...
+UserHomePath: C:\Users\mcoelho
+UserDataDirectoryPath: C:\Users\mcoelho\.gcm
+GetCurrentDirectory(): D:\source\pwgen
+
+------------
+Diagnostic: Networking
+Skipped: False
+Success: True
+Exception: None
+Log:
+Checking networking and HTTP stack...
+Creating HTTP client... OK
+IsNetworkAvailable: True
+Sending HEAD request to http://example.com...Sending HEAD request to https://example.com... OK
+Acquiring free TCP port... OK
+Testing local HTTP loopback connections...
+Creating new HTTP listener for http://localhost:53764/... OK
+ OK
+Waiting for loopback connection... OK
+Writing response... OK
+Waiting for response data... OK
+Loopback connection data OK
+
+------------
+Diagnostic: Git
+Skipped: False
+Success: True
+Exception: None
+Log:
+Getting Git version... OK
+Git version is '2.52.0.windows.1'
+Locating current repository...Git repository at 'D:/source/pwgen/.git'
+ OK
+Listing all Git configuration... OK
+Git configuration:
+file:C:/Program Files/Git/etc/gitconfig	diff.astextplain.textconv=astextplain
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.clean=git-lfs clean -- %f
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.smudge=git-lfs smudge -- %f
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.process=git-lfs filter-process
+file:C:/Program Files/Git/etc/gitconfig	filter.lfs.required=true
+file:C:/Program Files/Git/etc/gitconfig	http.sslbackend=schannel
+file:C:/Program Files/Git/etc/gitconfig	core.autocrlf=true
+file:C:/Program Files/Git/etc/gitconfig	core.fscache=true
+file:C:/Program Files/Git/etc/gitconfig	core.symlinks=false
+file:C:/Program Files/Git/etc/gitconfig	pull.rebase=false
+file:C:/Program Files/Git/etc/gitconfig	credential.helper=manager
+file:C:/Program Files/Git/etc/gitconfig	credential.https://dev.azure.com.usehttppath=true
+file:C:/Program Files/Git/etc/gitconfig	init.defaultbranch=master
+file:C:/Users/mcoelho/.gitconfig	user.email=michael.coelho@analog.com
+file:C:/Users/mcoelho/.gitconfig	user.name=Coelho, Michael
+file:C:/Users/mcoelho/.gitconfig	gui.recentrepo=D:/source/comms10k
+file:C:/Users/mcoelho/.gitconfig	safe.directory=D:/source/adquery
+file:C:/Users/mcoelho/.gitconfig	credential.https://ashbexutil1.provider=generic
+file:.git/config	core.repositoryformatversion=0
+file:.git/config	core.filemode=false
+file:.git/config	core.bare=false
+file:.git/config	core.logallrefupdates=true
+file:.git/config	core.symlinks=false
+file:.git/config	core.ignorecase=true
+file:.git/config	remote.origin.url=https://ashbexutil1/gitea/mcoelho/PasswordGenerator.git
+file:.git/config	remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
+
+
+------------
+Diagnostic: Credential storage
+Skipped: False
+Success: True
+Exception: None
+Log:
+ICredentialStore instance is of type: CredentialStore
+Writing test credential... OK
+Reading test credential... OK
+Deleting test credential... OK
+
+------------
+Diagnostic: Microsoft authentication (AAD/MSA)
+Skipped: False
+Success: True
+Exception: None
+Log:
+Broker is not enabled.
+Flow type is: Auto
+Gathering MSAL token cache data... OK
+CacheDirectory: C:\Users\mcoelho\AppData\Local\.IdentityService
+CacheFileName: msal.cache
+CacheFilePath: C:\Users\mcoelho\AppData\Local\.IdentityService\msal.cache
+Creating cache helper... OK
+Verifying MSAL token cache persistence... OK
+
+------------
+Diagnostic: GitHub API
+Skipped: False
+Success: True
+Exception: None
+Log:
+Using 'https://github.com/' as API target.
+Querying '/meta' endpoint... OK
+
