@@ -42,7 +42,7 @@ const BLOCKED_WORDS: &[&str] = &[
 ];
 
 #[derive(Parser, Debug)]
-#[command(name = "pwgen")]
+#[command(name = "pwgen", version)]
 #[command(about = "Generate secure, memorable passwords", long_about = None)]
 struct Args {
     /// Number of passwords to generate
@@ -270,12 +270,22 @@ fn calculate_entropy(password: &str, word_count: usize, pool_size: usize) -> f64
     let separator_count = (word_count - 1) as f64;
     let separator_entropy = (10_f64).log2() * separator_count;
 
-    // Numbers: each slot can be 1-4 digits (10+90+900+9000 = 10000 possibilities)
-    // At least one number is guaranteed; up to (word_count - 1) additional with 50% chance
-    let number_entropy = (10000_f64).log2();
+    // Numbers: length chosen uniformly 1-4, then value in range.
+    // Shannon entropy of the non-uniform distribution over 10000 outcomes:
+    // H = -(10*(1/40)*log2(1/40) + 90*(1/360)*log2(1/360)
+    //     + 900*(1/3600)*log2(1/3600) + 9000*(1/36000)*log2(1/36000))
+    // H ≈ 11.0 bits (vs 13.3 for uniform). Use conservative value.
+    let number_entropy = 11.0;
 
-    // Capitalization styles: 3 styles per word, with constraints
-    let style_entropy = (3_f64).log2() * word_count as f64;
+    // Capitalization: for 2-3 words, styles are a permutation of [0,1,2] (3!=6 arrangements).
+    // For 4 words, one style repeats with no-adjacent constraint (~18 valid arrangements).
+    let style_arrangements: f64 = match word_count {
+        2 => 6.0,  // P(3,2) = 6
+        3 => 6.0,  // P(3,3) = 6
+        4 => 18.0, // empirically: 3 choices for repeat × ~6 valid placements
+        _ => 6.0,
+    };
+    let style_entropy = style_arrangements.log2();
 
     let structural_entropy = word_entropy + separator_entropy + number_entropy + style_entropy;
 

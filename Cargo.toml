@@ -7,6 +7,7 @@ license = "MIT"
 rust-version = "1.70"
 keywords = ["password", "generator", "diceware", "security"]
 categories = ["command-line-utilities"]
+repository = "https://ashbexutil1/gitea/mcoelho/PasswordGenerator"
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"] }
