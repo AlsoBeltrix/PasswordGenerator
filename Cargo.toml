@@ -1,6 +1,6 @@
 [package]
 name = "pwgen"
-version = "0.2.0"
+version = "1.0.0"
 edition = "2021"
 description = "Generate secure, memorable passwords using the EFF wordlist"
 license = "MIT"
