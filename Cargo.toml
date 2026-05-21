@@ -1,7 +1,12 @@
 [package]
 name = "pwgen"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+description = "Generate secure, memorable passwords using the EFF wordlist"
+license = "MIT"
+rust-version = "1.70"
+keywords = ["password", "generator", "diceware", "security"]
+categories = ["command-line-utilities"]
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"] }

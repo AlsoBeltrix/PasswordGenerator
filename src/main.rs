@@ -2,17 +2,43 @@ use std::fmt::Write;
 use std::process::ExitCode;
 
 use clap::Parser;
-use rand::Rng;
 use rand::seq::SliceRandom;
+use rand::Rng;
 use serde::Serialize;
 
 mod wordlist;
 use wordlist::WORDS;
 
 const BLOCKED_WORDS: &[&str] = &[
-    "analog", "adi", "analogdevices", "devices", "autism", "rape", "nazi", "fuck", "shit", "damn",
-    "hell", "ass", "dick", "cock", "pussy", "tit", "bitch", "bastard", "retard", "cunt", "fag",
-    "suicide", "kill", "death", "murder", "slave", "nigger", "spic", "chink",
+    "analog",
+    "adi",
+    "analogdevices",
+    "devices",
+    "autism",
+    "rape",
+    "nazi",
+    "fuck",
+    "shit",
+    "damn",
+    "hell",
+    "ass",
+    "dick",
+    "cock",
+    "pussy",
+    "tit",
+    "bitch",
+    "bastard",
+    "retard",
+    "cunt",
+    "fag",
+    "suicide",
+    "kill",
+    "death",
+    "murder",
+    "slave",
+    "nigger",
+    "spic",
+    "chink",
 ];
 
 #[derive(Parser, Debug)]
@@ -65,6 +91,11 @@ fn main() -> ExitCode {
 
     if args.count > 10_000 {
         eprintln!("Error: --count cannot exceed 10000");
+        return ExitCode::FAILURE;
+    }
+
+    if !args.min_entropy.is_finite() || args.min_entropy < 0.0 {
+        eprintln!("Error: --min-entropy must be a finite non-negative number");
         return ExitCode::FAILURE;
     }
 
@@ -318,7 +349,9 @@ mod tests {
             let lower = pwd.password.to_lowercase();
             for blocked in BLOCKED_WORDS {
                 assert!(
-                    !lower.split(|c: char| !c.is_alphabetic()).any(|w| w == *blocked),
+                    !lower
+                        .split(|c: char| !c.is_alphabetic())
+                        .any(|w| w == *blocked),
                     "Password '{}' contains blocked word '{}'",
                     pwd.password,
                     blocked
