@@ -1,4 +1,3 @@
-use std::fmt::Write;
 use std::process::ExitCode;
 
 use clap::Parser;
@@ -65,7 +64,7 @@ struct Args {
     #[arg(short, long)]
     words: Option<usize>,
 
-    /// Separator characters to use between words
+    /// Separator characters to use between words (ASCII only)
     #[arg(long, default_value = "!@#$%&*?+=")]
     separators: String,
 
@@ -93,7 +92,7 @@ struct Password {
 struct Config {
     allowed_words: Vec<&'static str>,
     separators: Vec<char>,
-    target_length: Option<usize>,
+    unique_separator_count: usize,
     min_length: usize,
     max_length: usize,
     word_count: Option<usize>,
@@ -144,16 +143,27 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
+    if !args.separators.is_ascii() {
+        eprintln!("Error: --separators must contain only ASCII characters");
+        return ExitCode::FAILURE;
+    }
+
     let allowed_words: Vec<&str> = WORDS
         .iter()
         .filter(|w| !BLOCKED_WORDS.contains(w))
         .copied()
         .collect();
 
+    let separators: Vec<char> = args.separators.chars().collect();
+    let mut unique_seps = separators.clone();
+    unique_seps.sort();
+    unique_seps.dedup();
+    let unique_separator_count = unique_seps.len();
+
     let config = Config {
         allowed_words,
-        separators: args.separators.chars().collect(),
-        target_length: args.length,
+        separators,
+        unique_separator_count,
         min_length: args.length.unwrap_or(args.min_length),
         max_length: args.length.unwrap_or(args.max_length),
         word_count: args.words,
@@ -216,21 +226,23 @@ fn main() -> ExitCode {
 fn generate_password(rng: &mut impl Rng, config: &Config) -> Password {
     let word_count = config.word_count.unwrap_or(rng.gen_range(2..=4));
 
-    let selected_words = if config.target_length.is_some() {
-        select_words_for_length(rng, &config.allowed_words, word_count, config)
+    // Pick a target length within the allowed range
+    let target_len = if config.min_length == config.max_length {
+        config.min_length
     } else {
-        config
-            .allowed_words
-            .choose_multiple(rng, word_count)
-            .copied()
-            .collect()
+        rng.gen_range(config.min_length..=config.max_length)
     };
 
+    let selected_words =
+        select_words_for_length(rng, &config.allowed_words, word_count, target_len, config);
+
+    let effective_pool = count_effective_pool(&config.allowed_words, &selected_words, config);
+
     let transformed_words = transform_words(rng, &selected_words);
-    let password = assemble_password(rng, &transformed_words, config);
-    let length = password.len();
+    let password = assemble_password(rng, &transformed_words, target_len, config);
+    let length = password.chars().count();
     let digit_count = password.chars().filter(|c| c.is_ascii_digit()).count();
-    let entropy = calculate_entropy(word_count, config, digit_count);
+    let entropy = calculate_entropy(word_count, config, digit_count, effective_pool);
 
     Password {
         password,
@@ -244,51 +256,81 @@ fn select_words_for_length(
     rng: &mut impl Rng,
     allowed_words: &[&'static str],
     word_count: usize,
-    config: &Config,
+    target_len: usize,
+    _config: &Config,
 ) -> Vec<&'static str> {
-    let target = config.target_length.unwrap_or(config.min_length);
-    // Budget for word characters: target - separators - at least 1 digit
     let separator_chars = word_count - 1;
-    let max_digits = 6;
-    let min_digits = 1;
-    let char_budget_max = target.saturating_sub(separator_chars + min_digits);
-    let char_budget_min = target.saturating_sub(separator_chars + max_digits);
+    let max_digits: usize = 6;
+    let min_digits: usize = 1;
+    let char_budget_max = target_len.saturating_sub(separator_chars + min_digits);
+    let char_budget_min = target_len.saturating_sub(separator_chars + max_digits);
 
-    // Pick (word_count - 1) words randomly, then choose the last to fit
-    for _ in 0..50 {
-        let mut words: Vec<&str> = allowed_words
+    // Try full random selection first
+    for _ in 0..10 {
+        let words: Vec<&str> = allowed_words
             .choose_multiple(rng, word_count)
             .copied()
             .collect();
 
         let total_len: usize = words.iter().map(|w| w.len()).sum();
-
         if total_len >= char_budget_min && total_len <= char_budget_max {
-            return words;
-        }
-
-        // Guided retry: replace the last word with one that fits
-        let current_without_last: usize = words[..word_count - 1].iter().map(|w| w.len()).sum();
-        let needed_min = char_budget_min.saturating_sub(current_without_last);
-        let needed_max = char_budget_max.saturating_sub(current_without_last);
-
-        let candidates: Vec<&str> = allowed_words
-            .iter()
-            .filter(|w| w.len() >= needed_min && w.len() <= needed_max)
-            .copied()
-            .collect();
-
-        if let Some(&replacement) = candidates.choose(rng) {
-            *words.last_mut().unwrap() = replacement;
             return words;
         }
     }
 
-    // Fallback: random selection (will be filtered by retry loop)
-    allowed_words
-        .choose_multiple(rng, word_count)
-        .copied()
-        .collect()
+    // Guided selection: pick words one at a time, fitting the budget
+    let mut words: Vec<&str> = Vec::with_capacity(word_count);
+    let mut remaining_budget_max = char_budget_max;
+    let mut remaining_budget_min = char_budget_min;
+
+    for i in 0..word_count {
+        let words_left = word_count - i;
+        // Each remaining word needs at least 3 chars, at most ~12
+        let min_for_others = (words_left - 1) * 3;
+        let max_for_others = (words_left - 1) * 12;
+
+        let word_min_len = remaining_budget_min.saturating_sub(max_for_others).max(3);
+        let word_max_len = remaining_budget_max.saturating_sub(min_for_others).min(15);
+
+        let candidates: Vec<&str> = allowed_words
+            .iter()
+            .filter(|w| w.len() >= word_min_len && w.len() <= word_max_len)
+            .copied()
+            .collect();
+
+        let word = if let Some(&w) = candidates.choose(rng) {
+            w
+        } else {
+            // Fallback: pick any word
+            allowed_words[rng.gen_range(0..allowed_words.len())]
+        };
+
+        remaining_budget_max = remaining_budget_max.saturating_sub(word.len());
+        remaining_budget_min = remaining_budget_min.saturating_sub(word.len());
+        words.push(word);
+    }
+
+    words
+}
+
+/// Count how many words from the pool could have appeared in each position,
+/// given the length constraints applied during selection.
+fn count_effective_pool(
+    allowed_words: &[&str],
+    selected_words: &[&str],
+    _config: &Config,
+) -> usize {
+    // Conservative: count words whose length is within the range of selected word lengths ± 2
+    let min_word_len = selected_words.iter().map(|w| w.len()).min().unwrap_or(3);
+    let max_word_len = selected_words.iter().map(|w| w.len()).max().unwrap_or(12);
+
+    let effective = allowed_words
+        .iter()
+        .filter(|w| w.len() >= min_word_len.saturating_sub(2) && w.len() <= max_word_len + 2)
+        .count();
+
+    // Never report more than the actual pool, never less than 100
+    effective.min(allowed_words.len()).max(100)
 }
 
 fn transform_words(rng: &mut impl Rng, words: &[&str]) -> Vec<String> {
@@ -302,7 +344,6 @@ fn transform_words(rng: &mut impl Rng, words: &[&str]) -> Vec<String> {
             result.push(repeat_style);
         }
         result.shuffle(rng);
-        // Ensure no adjacent duplicates
         for _ in 0..20 {
             let mut has_adjacent = false;
             for i in 0..result.len() - 1 {
@@ -342,8 +383,13 @@ fn transform_words(rng: &mut impl Rng, words: &[&str]) -> Vec<String> {
         .collect()
 }
 
-fn assemble_password(rng: &mut impl Rng, words: &[String], config: &Config) -> String {
-    let mut result = String::with_capacity(config.max_length);
+fn assemble_password(
+    rng: &mut impl Rng,
+    words: &[String],
+    target_len: usize,
+    config: &Config,
+) -> String {
+    let mut result = String::with_capacity(target_len + 4);
 
     for (i, word) in words.iter().enumerate() {
         result.push_str(word);
@@ -354,16 +400,11 @@ fn assemble_password(rng: &mut impl Rng, words: &[String], config: &Config) -> S
         }
     }
 
-    // Determine how many digits to append
-    if let Some(target) = config.target_length {
-        let digits_needed = target.saturating_sub(result.len());
-        if digits_needed > 0 {
-            write_n_random_digits(rng, &mut result, digits_needed);
-        }
-    } else {
-        // Original behavior: random number with 50% chance between words already handled above
-        // For range mode, add 1-4 random digits
-        write_random_number(rng, &mut result);
+    // Pad with digits to reach target length
+    let current_len = result.chars().count();
+    let digits_needed = target_len.saturating_sub(current_len);
+    if digits_needed > 0 {
+        write_n_random_digits(rng, &mut result, digits_needed);
     }
 
     result
@@ -376,33 +417,24 @@ fn write_n_random_digits(rng: &mut impl Rng, buf: &mut String, count: usize) {
     }
 }
 
-fn write_random_number(rng: &mut impl Rng, buf: &mut String) {
-    let num_len = rng.gen_range(1..=4);
-    let num: u32 = match num_len {
-        1 => rng.gen_range(0..10),
-        2 => rng.gen_range(10..100),
-        3 => rng.gen_range(100..1000),
-        _ => rng.gen_range(1000..10000),
-    };
-    let _ = write!(buf, "{}", num);
-}
+fn calculate_entropy(
+    word_count: usize,
+    config: &Config,
+    digit_count: usize,
+    effective_pool: usize,
+) -> f64 {
+    let word_entropy = (effective_pool as f64).log2() * word_count as f64;
 
-fn calculate_entropy(word_count: usize, config: &Config, digit_count: usize) -> f64 {
-    let pool_size = config.allowed_words.len();
-    let word_entropy = (pool_size as f64).log2() * word_count as f64;
-
-    // Separators: one between each word pair
+    // Separators: use unique count to avoid inflating entropy with duplicates
     let separator_count = (word_count - 1) as f64;
-    let separator_entropy = (config.separators.len() as f64).log2() * separator_count;
-
-    // Number entropy depends on mode
-    let number_entropy = if config.target_length.is_some() {
-        // Exact-length mode: each digit is uniform 0-9
-        (10_f64).log2() * digit_count as f64
+    let separator_entropy = if config.unique_separator_count > 1 {
+        (config.unique_separator_count as f64).log2() * separator_count
     } else {
-        // Range mode: non-uniform distribution, ~11 bits
-        11.0
+        0.0
     };
+
+    // Number entropy: each digit is uniform 0-9
+    let number_entropy = (10_f64).log2() * digit_count as f64;
 
     // Capitalization styles
     let style_arrangements: f64 = match word_count {
@@ -428,7 +460,7 @@ mod tests {
         StdRng::seed_from_u64(42)
     }
 
-    fn test_config() -> Config {
+    fn make_config(min: usize, max: usize) -> Config {
         let allowed_words: Vec<&str> = WORDS
             .iter()
             .filter(|w| !BLOCKED_WORDS.contains(w))
@@ -437,35 +469,22 @@ mod tests {
         Config {
             allowed_words,
             separators: "!@#$%&*?+=".chars().collect(),
-            target_length: None,
-            min_length: 18,
-            max_length: 32,
-            word_count: None,
-            min_entropy: 60.0,
-        }
-    }
-
-    fn test_config_exact(length: usize) -> Config {
-        let allowed_words: Vec<&str> = WORDS
-            .iter()
-            .filter(|w| !BLOCKED_WORDS.contains(w))
-            .copied()
-            .collect();
-        Config {
-            allowed_words,
-            separators: "!@#$%&*?+=".chars().collect(),
-            target_length: Some(length),
-            min_length: length,
-            max_length: length,
+            unique_separator_count: 10,
+            min_length: min,
+            max_length: max,
             word_count: None,
             min_entropy: 0.0,
         }
     }
 
+    fn make_config_exact(length: usize) -> Config {
+        make_config(length, length)
+    }
+
     #[test]
     fn generated_password_never_contains_blocked_words() {
         let mut rng = test_rng();
-        let config = test_config();
+        let config = make_config(18, 32);
 
         for _ in 0..100 {
             let pwd = generate_password(&mut rng, &config);
@@ -486,7 +505,7 @@ mod tests {
     #[test]
     fn generated_password_always_has_digit() {
         let mut rng = test_rng();
-        let config = test_config();
+        let config = make_config(18, 32);
 
         for _ in 0..100 {
             let pwd = generate_password(&mut rng, &config);
@@ -501,7 +520,7 @@ mod tests {
     #[test]
     fn entropy_is_reasonable() {
         let mut rng = test_rng();
-        let config = test_config();
+        let config = make_config(18, 32);
 
         for _ in 0..50 {
             let pwd = generate_password(&mut rng, &config);
@@ -523,7 +542,7 @@ mod tests {
     #[test]
     fn word_count_in_range() {
         let mut rng = test_rng();
-        let config = test_config();
+        let config = make_config(18, 32);
 
         for _ in 0..100 {
             let pwd = generate_password(&mut rng, &config);
@@ -567,9 +586,9 @@ mod tests {
     #[test]
     fn assemble_password_contains_separators() {
         let mut rng = test_rng();
-        let config = test_config();
+        let config = make_config(18, 32);
         let words = vec!["Hello".to_string(), "World".to_string()];
-        let result = assemble_password(&mut rng, &words, &config);
+        let result = assemble_password(&mut rng, &words, 20, &config);
         let separators: Vec<char> = "!@#$%&*?+=".chars().collect();
         assert!(
             result.chars().any(|c| separators.contains(&c)),
@@ -583,7 +602,7 @@ mod tests {
         let mut rng = test_rng();
 
         for target in [20, 24, 28, 30] {
-            let config = test_config_exact(target);
+            let config = make_config_exact(target);
             let mut successes = 0;
             for _ in 0..20 {
                 let pwd = generate_password(&mut rng, &config);
@@ -601,11 +620,29 @@ mod tests {
     }
 
     #[test]
+    fn range_mode_is_reliable() {
+        let mut rng = test_rng();
+        let config = make_config(20, 25);
+
+        let mut successes = 0;
+        for _ in 0..50 {
+            let pwd = generate_password(&mut rng, &config);
+            if pwd.length >= 20 && pwd.length <= 25 {
+                successes += 1;
+            }
+        }
+        assert!(
+            successes >= 40,
+            "Range 20-25 only hit {}/50 times",
+            successes
+        );
+    }
+
+    #[test]
     fn custom_word_count() {
         let mut rng = test_rng();
-        let mut config = test_config();
+        let mut config = make_config(18, 50);
         config.word_count = Some(5);
-        config.max_length = 50;
 
         for _ in 0..50 {
             let pwd = generate_password(&mut rng, &config);
@@ -620,8 +657,9 @@ mod tests {
     #[test]
     fn custom_separators() {
         let mut rng = test_rng();
-        let mut config = test_config();
+        let mut config = make_config(18, 32);
         config.separators = vec!['.', '-', '_'];
+        config.unique_separator_count = 3;
 
         for _ in 0..50 {
             let pwd = generate_password(&mut rng, &config);
@@ -634,5 +672,40 @@ mod tests {
                 pwd.password
             );
         }
+    }
+
+    #[test]
+    fn duplicate_separators_do_not_inflate_entropy() {
+        let mut rng = test_rng();
+
+        let mut config_single = make_config(18, 32);
+        config_single.separators = vec!['!', '!', '!', '!', '!'];
+        config_single.unique_separator_count = 1;
+
+        let mut config_multi = make_config(18, 32);
+        config_multi.separators = vec!['!', '@', '#', '$', '%'];
+        config_multi.unique_separator_count = 5;
+
+        let pwd_single = generate_password(&mut rng, &config_single);
+        let pwd_multi = generate_password(&mut rng, &config_multi);
+
+        assert!(
+            pwd_multi.entropy_bits > pwd_single.entropy_bits,
+            "Duplicate separators should not inflate entropy: single={:.1}, multi={:.1}",
+            pwd_single.entropy_bits,
+            pwd_multi.entropy_bits
+        );
+    }
+
+    #[test]
+    fn length_is_char_count_not_bytes() {
+        let mut rng = test_rng();
+        let config = make_config_exact(24);
+        let pwd = generate_password(&mut rng, &config);
+        assert_eq!(
+            pwd.length,
+            pwd.password.chars().count(),
+            "Length should be char count"
+        );
     }
 }
