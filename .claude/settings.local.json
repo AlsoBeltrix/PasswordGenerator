@@ -57,7 +57,11 @@
       "Bash(git config --global --unset credential.helper)",
       "Bash(powershell \"cmdkey /list | Select-String -Pattern ''git|ashbex'' -Context 1\")",
       "Bash(git credential-manager store --help)",
-      "Bash(git credential-manager diagnose)"
+      "Bash(git credential-manager diagnose)",
+      "Bash(git *)",
+      "Bash(Get-ChildItem -Path D:\\\\source\\\\PasswordGenerator -Recurse -Force)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(Sort-Object)"
     ]
   }
 }
