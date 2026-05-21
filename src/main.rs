@@ -92,7 +92,6 @@ struct Password {
 struct Config {
     allowed_words: Vec<&'static str>,
     separators: Vec<char>,
-    unique_separator_count: usize,
     min_length: usize,
     max_length: usize,
     word_count: Option<usize>,
@@ -154,16 +153,13 @@ fn main() -> ExitCode {
         .copied()
         .collect();
 
-    let separators: Vec<char> = args.separators.chars().collect();
-    let mut unique_seps = separators.clone();
-    unique_seps.sort();
-    unique_seps.dedup();
-    let unique_separator_count = unique_seps.len();
+    let mut separators: Vec<char> = args.separators.chars().collect();
+    separators.sort();
+    separators.dedup();
 
     let config = Config {
         allowed_words,
         separators,
-        unique_separator_count,
         min_length: args.length.unwrap_or(args.min_length),
         max_length: args.length.unwrap_or(args.max_length),
         word_count: args.words,
@@ -236,7 +232,7 @@ fn generate_password(rng: &mut impl Rng, config: &Config) -> Password {
     let selected_words =
         select_words_for_length(rng, &config.allowed_words, word_count, target_len, config);
 
-    let effective_pool = count_effective_pool(&config.allowed_words, &selected_words, config);
+    let effective_pool = count_effective_pool(&config.allowed_words, &selected_words);
 
     let transformed_words = transform_words(rng, &selected_words);
     let password = assemble_password(rng, &transformed_words, target_len, config);
@@ -315,22 +311,26 @@ fn select_words_for_length(
 
 /// Count how many words from the pool could have appeared in each position,
 /// given the length constraints applied during selection.
-fn count_effective_pool(
-    allowed_words: &[&str],
-    selected_words: &[&str],
-    _config: &Config,
-) -> usize {
-    // Conservative: count words whose length is within the range of selected word lengths ± 2
-    let min_word_len = selected_words.iter().map(|w| w.len()).min().unwrap_or(3);
-    let max_word_len = selected_words.iter().map(|w| w.len()).max().unwrap_or(12);
+/// For each word position, count how many pool words share that word's length.
+/// Use the geometric mean across positions as the effective per-word pool size.
+fn count_effective_pool(allowed_words: &[&str], selected_words: &[&str]) -> usize {
+    if selected_words.is_empty() {
+        return allowed_words.len();
+    }
 
-    let effective = allowed_words
-        .iter()
-        .filter(|w| w.len() >= min_word_len.saturating_sub(2) && w.len() <= max_word_len + 2)
-        .count();
+    // For each selected word, count candidates of the same length
+    let mut log_sum = 0.0_f64;
+    for word in selected_words {
+        let len = word.len();
+        let candidates = allowed_words.iter().filter(|w| w.len() == len).count();
+        // Floor at 1 to avoid log(0)
+        log_sum += (candidates.max(1) as f64).log2();
+    }
 
-    // Never report more than the actual pool, never less than 100
-    effective.min(allowed_words.len()).max(100)
+    // Geometric mean: 2^(average of log2 values)
+    let avg_log = log_sum / selected_words.len() as f64;
+    let geo_mean = 2.0_f64.powf(avg_log);
+    (geo_mean as usize).max(1)
 }
 
 fn transform_words(rng: &mut impl Rng, words: &[&str]) -> Vec<String> {
@@ -425,10 +425,10 @@ fn calculate_entropy(
 ) -> f64 {
     let word_entropy = (effective_pool as f64).log2() * word_count as f64;
 
-    // Separators: use unique count to avoid inflating entropy with duplicates
+    // Separators: config.separators is already deduplicated
     let separator_count = (word_count - 1) as f64;
-    let separator_entropy = if config.unique_separator_count > 1 {
-        (config.unique_separator_count as f64).log2() * separator_count
+    let separator_entropy = if config.separators.len() > 1 {
+        (config.separators.len() as f64).log2() * separator_count
     } else {
         0.0
     };
@@ -469,7 +469,6 @@ mod tests {
         Config {
             allowed_words,
             separators: "!@#$%&*?+=".chars().collect(),
-            unique_separator_count: 10,
             min_length: min,
             max_length: max,
             word_count: None,
@@ -659,7 +658,6 @@ mod tests {
         let mut rng = test_rng();
         let mut config = make_config(18, 32);
         config.separators = vec!['.', '-', '_'];
-        config.unique_separator_count = 3;
 
         for _ in 0..50 {
             let pwd = generate_password(&mut rng, &config);
@@ -679,12 +677,10 @@ mod tests {
         let mut rng = test_rng();
 
         let mut config_single = make_config(18, 32);
-        config_single.separators = vec!['!', '!', '!', '!', '!'];
-        config_single.unique_separator_count = 1;
+        config_single.separators = vec!['!'];
 
         let mut config_multi = make_config(18, 32);
         config_multi.separators = vec!['!', '@', '#', '$', '%'];
-        config_multi.unique_separator_count = 5;
 
         let pwd_single = generate_password(&mut rng, &config_single);
         let pwd_multi = generate_password(&mut rng, &config_multi);
