@@ -220,13 +220,25 @@ fn main() -> ExitCode {
 }
 
 fn generate_password(rng: &mut impl Rng, config: &Config) -> Password {
-    let word_count = config.word_count.unwrap_or(rng.gen_range(2..=4));
-
     // Pick a target length within the allowed range
     let target_len = if config.min_length == config.max_length {
         config.min_length
     } else {
         rng.gen_range(config.min_length..=config.max_length)
+    };
+
+    // Determine word count range: bounded by entropy floor and target length
+    let min_words = config
+        .word_count
+        .unwrap_or_else(|| min_word_count_for_entropy(config));
+    // Cap max words by what can physically fit: each word needs ≥3 chars + 1 separator,
+    // plus at least 1 trailing digit
+    let max_by_length = (target_len.saturating_sub(1) + 1) / 4; // (target - 1 digit) / (3 chars + 1 sep)
+    let max_words = config.word_count.unwrap_or(max_by_length.clamp(2, 6));
+    let word_count = if min_words >= max_words {
+        min_words.min(max_words)
+    } else {
+        rng.gen_range(min_words..=max_words)
     };
 
     let selected_words =
@@ -246,6 +258,43 @@ fn generate_password(rng: &mut impl Rng, config: &Config) -> Password {
         length,
         word_count,
     }
+}
+
+/// Estimate the minimum word count needed to have a chance at meeting min_entropy.
+/// Uses a conservative estimate of per-word entropy to find the threshold.
+fn min_word_count_for_entropy(config: &Config) -> usize {
+    if config.min_entropy <= 0.0 {
+        return 2;
+    }
+
+    let sep_count = config.separators.len();
+
+    for n in 2..=6 {
+        // Conservative estimate: assume pool ~500 words per position (short words)
+        // This underestimates, ensuring we don't pick too many words
+        let word_bits = 9.0 * n as f64; // log2(500) ≈ 9
+        let sep_bits = if sep_count > 1 {
+            (sep_count as f64).log2() * (n - 1) as f64
+        } else {
+            0.0
+        };
+        // Assume at least 2 digits of padding
+        let digit_bits = (10_f64).log2() * 2.0;
+        let style_bits = match n {
+            2 => 2.6,
+            3 => 2.6,
+            4 => 4.2,
+            5 => 5.2,
+            6 => 5.8,
+            _ => 2.6,
+        };
+
+        let estimated_entropy = word_bits + sep_bits + digit_bits + style_bits;
+        if estimated_entropy >= config.min_entropy {
+            return n;
+        }
+    }
+    6
 }
 
 fn select_words_for_length(
@@ -400,12 +449,10 @@ fn assemble_password(
         }
     }
 
-    // Pad with digits to reach target length
+    // Pad with digits to reach target length (always at least 1 digit)
     let current_len = result.chars().count();
-    let digits_needed = target_len.saturating_sub(current_len);
-    if digits_needed > 0 {
-        write_n_random_digits(rng, &mut result, digits_needed);
-    }
+    let digits_needed = target_len.saturating_sub(current_len).max(1);
+    write_n_random_digits(rng, &mut result, digits_needed);
 
     result
 }
@@ -546,7 +593,7 @@ mod tests {
         for _ in 0..100 {
             let pwd = generate_password(&mut rng, &config);
             assert!(
-                pwd.word_count >= 2 && pwd.word_count <= 4,
+                pwd.word_count >= 2 && pwd.word_count <= 6,
                 "Word count {} out of range",
                 pwd.word_count
             );
