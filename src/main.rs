@@ -247,10 +247,10 @@ fn generate_password(rng: &mut impl Rng, config: &Config) -> Password {
     let effective_pool = count_effective_pool(&config.allowed_words, &selected_words);
 
     let transformed_words = transform_words(rng, &selected_words);
+    let padding_count = target_len.saturating_sub(base_password_len(&transformed_words));
     let password = assemble_password(rng, &transformed_words, target_len, config);
     let length = password.chars().count();
-    let digit_count = password.chars().filter(|c| c.is_ascii_digit()).count();
-    let entropy = calculate_entropy(word_count, config, digit_count, effective_pool);
+    let entropy = calculate_entropy(word_count, config, padding_count, effective_pool);
 
     Password {
         password,
@@ -278,8 +278,13 @@ fn min_word_count_for_entropy(config: &Config) -> usize {
         } else {
             0.0
         };
-        // Assume at least 2 digits of padding
-        let digit_bits = (10_f64).log2() * 2.0;
+        // Assume at least 2 mixed padding chars: one digit and one separator symbol.
+        let padding_bits = (10_f64).log2()
+            + if sep_count > 1 {
+                (sep_count as f64).log2()
+            } else {
+                0.0
+            };
         let style_bits = match n {
             2 => 2.6,
             3 => 2.6,
@@ -289,7 +294,7 @@ fn min_word_count_for_entropy(config: &Config) -> usize {
             _ => 2.6,
         };
 
-        let estimated_entropy = word_bits + sep_bits + digit_bits + style_bits;
+        let estimated_entropy = word_bits + sep_bits + padding_bits + style_bits;
         if estimated_entropy >= config.min_entropy {
             return n;
         }
@@ -305,10 +310,9 @@ fn select_words_for_length(
     _config: &Config,
 ) -> Vec<&'static str> {
     let separator_chars = word_count - 1;
-    let max_digits: usize = 6;
-    let min_digits: usize = 1;
-    let char_budget_max = target_len.saturating_sub(separator_chars + min_digits);
-    let char_budget_min = target_len.saturating_sub(separator_chars + max_digits);
+    let min_padding: usize = 1;
+    let char_budget_max = target_len.saturating_sub(separator_chars + min_padding);
+    let char_budget_min = word_count * 3;
 
     // Try full random selection first
     for _ in 0..10 {
@@ -439,6 +443,11 @@ fn assemble_password(
     config: &Config,
 ) -> String {
     let mut result = String::with_capacity(target_len + 4);
+    let padding_count = target_len.saturating_sub(base_password_len(words));
+    let padding = random_padding_chars(rng, config, padding_count);
+    let slots = distribute_padding(rng, padding, words.len() + 1);
+
+    result.push_str(&slots[0]);
 
     for (i, word) in words.iter().enumerate() {
         result.push_str(word);
@@ -446,28 +455,81 @@ fn assemble_password(
         if i < words.len() - 1 {
             let sep = config.separators[rng.gen_range(0..config.separators.len())];
             result.push(sep);
+            result.push_str(&slots[i + 1]);
         }
     }
 
-    // Pad with digits to reach target length (always at least 1 digit)
-    let current_len = result.chars().count();
-    let digits_needed = target_len.saturating_sub(current_len).max(1);
-    write_n_random_digits(rng, &mut result, digits_needed);
+    result.push_str(&slots[words.len()]);
 
     result
 }
 
-fn write_n_random_digits(rng: &mut impl Rng, buf: &mut String, count: usize) {
-    for _ in 0..count {
-        let digit = rng.gen_range(0..10u8);
-        buf.push((b'0' + digit) as char);
+fn base_password_len(words: &[String]) -> usize {
+    let word_chars: usize = words.iter().map(|w| w.chars().count()).sum();
+    let separators = words.len().saturating_sub(1);
+    word_chars + separators
+}
+
+fn random_padding_chars(rng: &mut impl Rng, config: &Config, count: usize) -> Vec<char> {
+    let mut chars = Vec::with_capacity(count);
+    if count == 0 {
+        return chars;
     }
+
+    // Keep the existing "has a digit" property. With room for at least two padding
+    // chars, also force one separator symbol so padding is not just a numeric tail.
+    chars.push(random_digit(rng));
+    if count >= 2 {
+        chars.push(config.separators[rng.gen_range(0..config.separators.len())]);
+    }
+
+    while chars.len() < count {
+        if rng.gen_bool(0.15) {
+            chars.push(config.separators[rng.gen_range(0..config.separators.len())]);
+        } else {
+            chars.push(random_digit(rng));
+        }
+    }
+    chars.shuffle(rng);
+    chars
+}
+
+fn random_digit(rng: &mut impl Rng) -> char {
+    let digit = rng.gen_range(0..10u8);
+    (b'0' + digit) as char
+}
+
+fn distribute_padding(rng: &mut impl Rng, padding: Vec<char>, slot_count: usize) -> Vec<String> {
+    let mut slots = vec![String::new(); slot_count];
+    if slot_count == 0 {
+        return slots;
+    }
+
+    let mut padding = padding;
+    let mut slot_order: Vec<usize> = (0..slot_count).collect();
+    slot_order.shuffle(rng);
+
+    // When there is enough padding, seed every slot once so padding is not
+    // exclusively appended. Remaining chars are distributed randomly.
+    let guaranteed_slots = slot_count.min(padding.len());
+    for slot in slot_order.into_iter().take(guaranteed_slots) {
+        if let Some(ch) = padding.pop() {
+            slots[slot].push(ch);
+        }
+    }
+
+    for ch in padding {
+        let slot = rng.gen_range(0..slot_count);
+        slots[slot].push(ch);
+    }
+
+    slots
 }
 
 fn calculate_entropy(
     word_count: usize,
     config: &Config,
-    digit_count: usize,
+    padding_count: usize,
     effective_pool: usize,
 ) -> f64 {
     let word_entropy = (effective_pool as f64).log2() * word_count as f64;
@@ -480,8 +542,7 @@ fn calculate_entropy(
         0.0
     };
 
-    // Number entropy: each digit is uniform 0-9
-    let number_entropy = (10_f64).log2() * digit_count as f64;
+    let padding_entropy = calculate_padding_entropy(config, padding_count);
 
     // Capitalization styles
     let style_arrangements: f64 = match word_count {
@@ -494,7 +555,19 @@ fn calculate_entropy(
     };
     let style_entropy = style_arrangements.log2();
 
-    word_entropy + separator_entropy + number_entropy + style_entropy
+    word_entropy + separator_entropy + padding_entropy + style_entropy
+}
+
+fn calculate_padding_entropy(config: &Config, padding_count: usize) -> f64 {
+    match padding_count {
+        0 => 0.0,
+        1 => (10_f64).log2(),
+        n => {
+            (10_f64).log2()
+                + (config.separators.len() as f64).log2()
+                + (10_f64).log2() * (n - 2) as f64
+        }
+    }
 }
 
 #[cfg(test)]
@@ -644,6 +717,64 @@ mod tests {
     }
 
     #[test]
+    fn padding_is_distributed_and_mixed() {
+        let mut rng = test_rng();
+        let config = make_config_exact(24);
+        let words = vec!["Alpha".to_string(), "Bravo".to_string()];
+        let result = assemble_password(&mut rng, &words, 24, &config);
+
+        assert_eq!(result.chars().count(), 24);
+
+        let alpha_pos = result.find("Alpha").expect("Alpha should be present");
+        let bravo_pos = result.find("Bravo").expect("Bravo should be present");
+        assert!(
+            alpha_pos > 0,
+            "Expected padding before first word: {result}"
+        );
+        assert!(
+            bravo_pos > alpha_pos + "Alpha".len() + 1,
+            "Expected padding between words: {result}"
+        );
+        assert!(
+            bravo_pos + "Bravo".len() < result.len(),
+            "Expected padding after last word: {result}"
+        );
+        assert!(result.chars().any(|c| c.is_ascii_digit()));
+
+        let separator_count = result
+            .chars()
+            .filter(|c| config.separators.contains(c))
+            .count();
+        assert!(
+            separator_count >= 2,
+            "Expected structural and padding separators: {result}"
+        );
+    }
+
+    #[test]
+    fn two_word_exact_length_can_satisfy_default_entropy() {
+        let mut rng = test_rng();
+        let mut config = make_config_exact(24);
+        config.word_count = Some(2);
+        config.min_entropy = 60.0;
+
+        for _ in 0..50 {
+            let pwd = (0..100)
+                .map(|_| generate_password(&mut rng, &config))
+                .find(|pwd| pwd.entropy_bits >= config.min_entropy)
+                .expect("Expected retry loop to find a qualifying password");
+            assert_eq!(pwd.length, 24);
+            assert_eq!(pwd.word_count, 2);
+            assert!(
+                pwd.entropy_bits >= 60.0,
+                "Expected >= 60 bits, got {:.1} for {}",
+                pwd.entropy_bits,
+                pwd.password
+            );
+        }
+    }
+
+    #[test]
     fn exact_length_produces_correct_length() {
         let mut rng = test_rng();
 
@@ -657,7 +788,7 @@ mod tests {
                 }
             }
             assert!(
-                successes >= 15,
+                successes == 20,
                 "Exact length {} only hit {}/20 times",
                 target,
                 successes
